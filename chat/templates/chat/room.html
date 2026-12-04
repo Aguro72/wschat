@@ -7,7 +7,7 @@
     <h2>Room: {{ room_name }}</h2>
     <p>Chatting as: <strong id="display-username"></strong> (<a href="/">Change room/name</a>)</p>
 
-    <textarea id="chat-log" cols="60" rows="15" readonly></textarea><br><br>
+    <textarea id="chat-log" cols="60" rows="16" readonly></textarea><br><br>
     <input id="chat-message-input" type="text" size="45" placeholder="Type a message...">
     <button id="chat-message-submit">Send</button>
 
@@ -24,19 +24,37 @@
 
         const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
         const chatSocket = new WebSocket(
-            wsProtocol + window.location.host + '/ws/chat/' + roomName + '/'
+            wsProtocol + window.location.host + '/ws/chat/' + roomName + '/?username=' + encodeURIComponent(username)
         );
+
+        const log = document.querySelector('#chat-log');
+
+        function appendChatLine(sender, text) {
+            const label = sender === username ? `${sender} (you)` : sender;
+            log.value += `${label}: ${text}\n`;
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function appendSystemLine(text) {
+            log.value += `*** ${text} ***\n`;
+            log.scrollTop = log.scrollHeight;
+        }
 
         chatSocket.onmessage = function(e) {
             const data = JSON.parse(e.data);
-            const label = data.username === username ? `${data.username} (you)` : data.username;
-            const log = document.querySelector('#chat-log');
-            log.value += `${label}: ${data.message}\n`;
-            log.scrollTop = log.scrollHeight;
+
+            if (data.type === 'history') {
+                log.value = '';
+                data.messages.forEach(msg => appendChatLine(msg.username, msg.message));
+            } else if (data.type === 'system') {
+                appendSystemLine(data.message);
+            } else if (data.type === 'chat') {
+                appendChatLine(data.username, data.message);
+            }
         };
 
         chatSocket.onclose = function() {
-            console.error('Chat socket closed unexpectedly');
+            appendSystemLine('Disconnected from room');
         };
 
         document.querySelector('#chat-message-input').focus();
