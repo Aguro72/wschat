@@ -1,15 +1,89 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Room: {{ room_name }}</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 820px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+        .chat-layout {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .chat-main {
+            flex: 1 1 500px;
+        }
+        .chat-sidebar {
+            flex: 0 0 210px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 12px;
+            background: #fafafa;
+            height: fit-content;
+        }
+        #chat-log {
+            width: 100%;
+            box-sizing: border-box;
+            font-family: monospace;
+            font-size: 13px;
+            padding: 8px;
+        }
+        .input-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        #chat-message-input {
+            flex: 1;
+            padding: 8px;
+        }
+        #chat-message-submit {
+            padding: 8px 16px;
+            cursor: pointer;
+        }
+        #online-users-list {
+            list-style: none;
+            padding-left: 0;
+            margin: 8px 0 0 0;
+        }
+        #online-users-list li {
+            padding: 4px 0;
+            font-size: 14px;
+        }
+        .dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+    </style>
 </head>
 <body>
     <h2>Room: {{ room_name }}</h2>
     <p>Chatting as: <strong id="display-username"></strong> (<a href="/">Change room/name</a>)</p>
 
-    <textarea id="chat-log" cols="60" rows="16" readonly></textarea><br><br>
-    <input id="chat-message-input" type="text" size="45" placeholder="Type a message...">
-    <button id="chat-message-submit">Send</button>
+    <div class="chat-layout">
+        <div class="chat-main">
+            <textarea id="chat-log" rows="18" readonly></textarea>
+            <div class="input-row">
+                <input id="chat-message-input" type="text" placeholder="Type a message...">
+                <button id="chat-message-submit">Send</button>
+            </div>
+        </div>
+
+        <div class="chat-sidebar">
+            <strong>Online (<span id="online-count">0</span>)</strong>
+            <ul id="online-users-list"></ul>
+        </div>
+    </div>
 
     {{ room_name|json_script:"room-name" }}
 
@@ -28,16 +102,41 @@
         );
 
         const log = document.querySelector('#chat-log');
+        const usersList = document.querySelector('#online-users-list');
+        const onlineCount = document.querySelector('#online-count');
 
-        function appendChatLine(sender, text) {
+        function formatTime(isoString) {
+            if (!isoString) return '';
+            const date = new Date(isoString);
+            if (isNaN(date)) return '';
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function appendChatLine(sender, text, timestamp) {
+            const timeStr = formatTime(timestamp);
+            const prefix = timeStr ? `[${timeStr}] ` : '';
             const label = sender === username ? `${sender} (you)` : sender;
-            log.value += `${label}: ${text}\n`;
+            log.value += `${prefix}${label}: ${text}\n`;
             log.scrollTop = log.scrollHeight;
         }
 
         function appendSystemLine(text) {
-            log.value += `*** ${text} ***\n`;
+            const timeStr = formatTime(new Date().toISOString());
+            log.value += `[${timeStr}] *** ${text} ***\n`;
             log.scrollTop = log.scrollHeight;
+        }
+
+        function renderOnlineUsers(users) {
+            onlineCount.textContent = users.length;
+            usersList.innerHTML = '';
+            users.forEach(user => {
+                const li = document.createElement('li');
+                const dot = document.createElement('span');
+                dot.className = 'dot';
+                li.appendChild(dot);
+                li.appendChild(document.createTextNode(user === username ? `${user} (you)` : user));
+                usersList.appendChild(li);
+            });
         }
 
         chatSocket.onmessage = function(e) {
@@ -45,16 +144,19 @@
 
             if (data.type === 'history') {
                 log.value = '';
-                data.messages.forEach(msg => appendChatLine(msg.username, msg.message));
+                data.messages.forEach(msg => appendChatLine(msg.username, msg.message, msg.timestamp));
             } else if (data.type === 'system') {
                 appendSystemLine(data.message);
             } else if (data.type === 'chat') {
-                appendChatLine(data.username, data.message);
+                appendChatLine(data.username, data.message, data.timestamp);
+            } else if (data.type === 'user_list') {
+                renderOnlineUsers(data.users);
             }
         };
 
         chatSocket.onclose = function() {
             appendSystemLine('Disconnected from room');
+            renderOnlineUsers([]);
         };
 
         document.querySelector('#chat-message-input').focus();
