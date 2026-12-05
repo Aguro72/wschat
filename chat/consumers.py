@@ -11,7 +11,6 @@ from .models import Message
 
 WSCHAT_SHARED_SECRET = os.environ.get('WSCHAT_SHARED_SECRET', 'change-me-in-prod')
 
-# Tracks connected users per room: { 'chat_lobby': { 'channel_1': 'Dustin', ... } }
 ONLINE_USERS = {}
 
 
