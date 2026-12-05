@@ -150,7 +150,11 @@
 </head>
 <body>
     <h2>Room: {{ room_name }}</h2>
-    <p>Chatting as: <strong id="display-username"></strong> (<a href="/">Change room/name</a>)</p>
+    <p>
+    Chatting as: <strong>{{ request.user.username }}</strong>
+    (<a href="{% url 'index' %}">Change room</a> | <a href="{% url 'logout' %}">Logout</a>)
+    </p>
+
 
     <div class="chat-layout">
         <div class="chat-main">
@@ -169,21 +173,16 @@
     </div>
 
     {{ room_name|json_script:"room-name" }}
+    {{ request.user.username|json_script:"current-username" }}
 
     <script>
         const roomName = JSON.parse(document.getElementById('room-name').textContent);
-        let username = localStorage.getItem('chat_username');
-        if (!username) {
-            username = prompt('Enter your username:') || 'Anonymous';
-            localStorage.setItem('chat_username', username);
-        }
-        document.getElementById('display-username').textContent = username;
+        const username = JSON.parse(document.getElementById('current-username').textContent);
 
         const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
         const chatSocket = new WebSocket(
-            wsProtocol + window.location.host + '/ws/chat/' + roomName + '/?username=' + encodeURIComponent(username)
+            wsProtocol + window.location.host + '/ws/chat/' + roomName + '/'
         );
-
         const log = document.querySelector('#chat-log');
         const usersList = document.querySelector('#online-users-list');
         const onlineCount = document.querySelector('#online-count');

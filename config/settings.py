@@ -28,9 +28,7 @@ SECRET_KEY = 'django-insecure-adr!=0wz4wc(_kgidq*he&*$n!0*mgdm3mc-qtge!yw^z25u=n
 DEBUG = True
 
 ALLOWED_HOSTS = ['*']
-CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com']
-
-
+CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com', 'https://onrender.com']
 
 # Application definition
 
@@ -145,3 +143,7 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'index'
+LOGOUT_REDIRECT_URL = 'login'

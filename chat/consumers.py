@@ -1,5 +1,4 @@
 import json
-from urllib.parse import parse_qs
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 from .models import Message
@@ -10,11 +9,14 @@ ONLINE_USERS = {}
 
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
+        user = self.scope.get('user')
+        if not user or not user.is_authenticated:
+            await self.close(code=4001)
+            return
+
+        self.username = user.username
         self.room_name = self.scope['url_route']['kwargs']['room_name']
         self.room_group_name = f'chat_{self.room_name}'
-
-        query_params = parse_qs(self.scope['query_string'].decode())
-        self.username = query_params.get('username', ['Anonymous'])[0].strip() or 'Anonymous'
 
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
         await self.accept()
@@ -41,7 +43,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
         await self.broadcast_user_list()
 
     async def disconnect(self, close_code):
-        # Remove user from room's active tracker
+        if not hasattr(self, 'room_group_name'):
+            return
+
         room_users = ONLINE_USERS.get(self.room_group_name)
         if room_users and self.channel_name in room_users:
             del room_users[self.channel_name]
@@ -62,9 +66,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def receive(self, text_data):
         data = json.loads(text_data)
         msg_type = data.get('type', 'chat')
-        username = data.get('username', self.username).strip() or self.username
+        # Always trust the authenticated session user, never client payload
+        username = self.username
 
-        # Handle typing indicator events (ephemeral, not saved to DB)
         if msg_type == 'typing':
             await self.channel_layer.group_send(
                 self.room_group_name,
@@ -125,7 +129,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
         }))
 
     async def user_typing(self, event):
-        # Don't send typing indicator back to the sender's own tab
         if event.get('sender_channel') == self.channel_name:
             return
         await self.send(text_data=json.dumps({
@@ -153,4 +156,4 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 'timestamp': m.timestamp.isoformat(),
             }
             for m in reversed(qs)
-        ]   
+        ]
