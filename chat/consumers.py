@@ -1,33 +1,73 @@
+import base64
+import hashlib
+import hmac
 import json
+import os
+import time
+from urllib.parse import parse_qs
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 from .models import Message
+
+WSCHAT_SHARED_SECRET = os.environ.get('WSCHAT_SHARED_SECRET', 'change-me-in-prod')
 
 # Tracks connected users per room: { 'chat_lobby': { 'channel_1': 'Dustin', ... } }
 ONLINE_USERS = {}
 
 
+def verify_wschat_token(token: str, expected_room: str):
+    try:
+        b64, sig = token.split('.', 1)
+        expected_sig = hmac.new(
+            WSCHAT_SHARED_SECRET.encode('utf-8'),
+            b64.encode('ascii'),
+            hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(sig, expected_sig):
+            return None
+        payload = json.loads(base64.urlsafe_b64decode(b64.encode('ascii')).decode('utf-8'))
+        if payload.get('exp', 0) < time.time():
+            return None
+        if payload.get('r') != expected_room:
+            return None
+        return payload.get('u')
+    except Exception:
+        return None
+
+
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
-        user = self.scope.get('user')
-        if not user or not user.is_authenticated:
-            await self.close(code=4001)
-            return
-            
-        self.username = user.username
         self.room_name = self.scope['url_route']['kwargs']['room_name']
+        query_params = parse_qs(self.scope['query_string'].decode())
+        token = query_params.get('token', [None])[0]
 
-        if self.room_name.startswith('dm_'):
-            parts = self.room_name.split('_')
-            if (
-                len(parts) != 3
-                or not parts[1].isdigit()
-                or not parts[2].isdigit()
-                or int(parts[1]) >= int(parts[2])
-                or user.id not in {int(parts[1]), int(parts[2])}
-            ):
-                await self.close(code=4003)
+        if token:
+            # 1. External app auth (taskhub / Expo) via HMAC signed token
+            verified_username = verify_wschat_token(token, self.room_name)
+            if not verified_username:
+                await self.close(code=4001)
                 return
+            self.username = verified_username
+        else:
+            # 2. Native wschat browser session auth
+            user = self.scope.get('user')
+            if not user or not user.is_authenticated:
+                await self.close(code=4001)
+                return
+
+            if self.room_name.startswith('dm_'):
+                parts = self.room_name.split('_')
+                if (
+                    len(parts) != 3
+                    or not parts[1].isdigit()
+                    or not parts[2].isdigit()
+                    or int(parts[1]) >= int(parts[2])
+                    or user.id not in {int(parts[1]), int(parts[2])}
+                ):
+                    await self.close(code=4003)
+                    return
+
+            self.username = user.username
 
         self.room_group_name = f'chat_{self.room_name}'
 
@@ -79,7 +119,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def receive(self, text_data):
         data = json.loads(text_data)
         msg_type = data.get('type', 'chat')
-        # Always trust the authenticated session user, never client payload
         username = self.username
 
         if msg_type == 'typing':
