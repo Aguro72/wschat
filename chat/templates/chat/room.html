@@ -1,356 +1,318 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Room: {{ room_name }}</title>
-    <style>
-        body {
-            font-family: system-ui, -apple-system, sans-serif;
-            max-width: 860px;
-            margin: 24px auto;
-            padding: 0 16px;
-            background: #f3f4f6;
-            color: #111827;
-        }
-        .chat-layout {
-            display: flex;
-            gap: 16px;
-            flex-wrap: wrap;
-        }
-        .chat-main {
-            flex: 1 1 520px;
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
-            padding: 14px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-        }
-        .chat-sidebar {
-            flex: 0 0 210px;
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
-            padding: 14px;
-            background: #ffffff;
-            height: fit-content;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-        }
-        #chat-log {
-            height: 400px;
-            overflow-y: auto;
-            padding: 10px;
-            background: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .msg-row {
-            display: flex;
-            flex-direction: column;
-            max-width: 78%;
-        }
-        .msg-row.own {
-            align-self: flex-end;
-            align-items: flex-end;
-        }
-        .msg-row.other {
-            align-self: flex-start;
-            align-items: flex-start;
-        }
-        .msg-meta {
-            font-size: 11px;
-            color: #6b7280;
-            margin-bottom: 3px;
-            padding: 0 4px;
-        }
-        .msg-bubble {
-            padding: 9px 13px;
-            border-radius: 14px;
-            font-size: 14px;
-            line-height: 1.4;
-            word-wrap: break-word;
-            white-space: pre-wrap;
-        }
-        .msg-row.own .msg-bubble {
-            background: #2563eb;
-            color: #ffffff;
-            border-bottom-right-radius: 4px;
-        }
-        .msg-row.other .msg-bubble {
-            background: #e5e7eb;
-            color: #111827;
-            border-bottom-left-radius: 4px;
-        }
-        .system-msg {
-            align-self: center;
-            font-size: 12px;
-            color: #6b7280;
-            background: #f3f4f6;
-            padding: 4px 10px;
-            border-radius: 999px;
-            text-align: center;
-        }
-        #typing-indicator {
-            min-height: 20px;
-            font-size: 12px;
-            font-style: italic;
-            color: #6b7280;
-            padding: 6px 4px 0 4px;
-        }
-        .input-row {
-            display: flex;
-            gap: 8px;
-            margin-top: 6px;
-        }
-        #chat-message-input {
-            flex: 1;
-            padding: 10px 12px;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            font-size: 14px;
-        }
-        #chat-message-input:focus {
-            outline: none;
-            border-color: #2563eb;
-        }
-        #chat-message-submit {
-            padding: 10px 18px;
-            background: #2563eb;
-            color: #ffffff;
-            border: none;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        #chat-message-submit:hover {
-            background: #1d4ed8;
-        }
-        #online-users-list {
-            list-style: none;
-            padding-left: 0;
-            margin: 10px 0 0 0;
-        }
-        #online-users-list li {
-            padding: 5px 0;
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-        }
-        .dot {
-            display: inline-block;
-            width: 8px;
-            height: 8px;
-            background: #22c55e;
-            border-radius: 50%;
-            margin-right: 8px;
-        }
-    </style>
-</head>
-<body>
-    <h2>{{ chat_title }}</h2>
-    <p>
-    Chatting as: <strong>{{ request.user.username }}</strong>
-    (<a href="{% url 'index' %}">Change room</a> | <a href="{% url 'logout' %}">Logout</a>)
-    </p>
+{% extends "chat/base.html" %}
 
+{% block title %}{{ chat_title }} — WSChat{% endblock %}
 
-    <div class="chat-layout">
-        <div class="chat-main">
-            <div id="chat-log"></div>
-            <div id="typing-indicator"></div>
-            <div class="input-row">
-                <input id="chat-message-input" type="text" placeholder="Type a message...">
-                <button id="chat-message-submit">Send</button>
-            </div>
+{% block content %}
+<div class="container py-4" style="max-width: 1140px;">
+  <div class="card shadow-sm overflow-hidden" style="min-height: 600px;">
+    <div class="row g-0 h-100">
+
+      <!-- LEFT SIDEBAR -->
+      <div class="col-md-4 col-lg-3 bg-dark text-white d-flex flex-column justify-content-between p-3" style="min-height: 600px;">
+        <div>
+          <!-- Join / Create Custom Room -->
+          <div class="text-uppercase small fw-bold text-secondary mb-2">Join / Create Room</div>
+          <form id="custom-room-form" class="input-group input-group-sm mb-4">
+            <input
+              type="text"
+              id="custom-room-input"
+              class="form-control bg-secondary bg-opacity-25 text-white border-secondary"
+              placeholder="e.g. team-alpha"
+              maxlength="40"
+              required
+            />
+            <button type="submit" class="btn btn-primary fw-semibold">Go</button>
+          </form>
+
+          <!-- Channels -->
+          <div class="text-uppercase small fw-bold text-secondary mb-2">Channels</div>
+          <div class="list-group list-group-flush mb-4">
+            <!-- <a href="{% url 'room' 'general' %}"
+               class="list-group-item list-group-item-action border-0 rounded-2 mb-1 py-2 px-3 {% if room_name == 'general' %}bg-primary text-white fw-semibold{% else %}bg-transparent text-light{% endif %}">
+              # general
+            </a> -->
+
+            {% if not is_private and room_name != "general" %}
+              <a href="{% url 'room' room_name %}"
+                 class="list-group-item list-group-item-action border-0 rounded-2 mb-1 py-2 px-3 bg-primary text-white fw-semibold">
+                # {{ room_name }}
+              </a>
+            {% endif %}
+          </div>
+
+          <!-- Direct Messages -->
+          <div class="text-uppercase small fw-bold text-secondary mb-2">Direct Messages</div>
+          <div class="list-group list-group-flush mb-3" style="max-height: 190px; overflow-y: auto;">
+            {% for u in other_users %}
+              <a href="{% url 'private_chat' u.username %}"
+                 class="list-group-item list-group-item-action border-0 rounded-2 mb-1 py-2 px-3 d-flex align-items-center justify-content-between {% if active_dm_user and active_dm_user.id == u.id %}bg-primary text-white fw-semibold{% else %}bg-transparent text-light{% endif %}">
+                <span class="text-truncate">
+                  <i class="bi-person-circle me-1"></i>{{ u.username }}
+                </span>
+                <span class="badge bg-danger rounded-pill d-none" id="unread-{{ u.username }}">0</span>
+              </a>
+            {% empty %}
+              <div class="text-muted small px-2">No other users yet</div>
+            {% endfor %}
+          </div>
         </div>
 
-        <div class="chat-sidebar">
-            <strong>Online (<span id="online-count">0</span>)</strong>
-            <ul id="online-users-list"></ul>
+        <!-- Live Online Users in Current Room -->
+        <div class="border-top border-secondary pt-3">
+          <div class="text-uppercase small fw-bold text-secondary mb-2">
+            Online Here (<span id="online-count">0</span>)
+          </div>
+          <ul id="online-user-list" class="list-unstyled mb-0 small text-light">
+            <li class="text-muted">Connecting...</li>
+          </ul>
         </div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div class="col-md-8 col-lg-9 d-flex flex-column" style="height: 600px;">
+        <!-- Header -->
+        <div class="px-4 py-3 border-bottom bg-white d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="mb-0 fw-bold">{% if is_private %}@{{ active_dm_user.username }}{% else %}#{{ room_name }}{% endif %}</h5>
+            <small class="text-muted">Signed in as <strong>{{ request.user.username }}</strong></small>
+          </div>
+          <span id="conn-status" class="badge bg-warning text-dark">Connecting...</span>
+        </div>
+
+        <!-- Message Feed -->
+        <div id="chat-log" class="flex-grow-1 p-4 overflow-auto d-flex flex-column gap-3" style="background: #f4f6f9;"></div>
+
+        <!-- Typing Indicator -->
+        <div class="px-4 py-1 bg-light border-top small text-muted" style="min-height: 26px;">
+          <span id="typing-indicator"></span>
+        </div>
+
+        <!-- Message Input -->
+        <div class="p-3 bg-white border-top">
+          <form id="chat-form" class="d-flex gap-2">
+            <input
+              type="text"
+              id="chat-input"
+              class="form-control"
+              placeholder="Message {% if is_private %}@{{ active_dm_user.username }}{% else %}#{{ room_name }}{% endif %}..."
+              autocomplete="off"
+              disabled
+            />
+            <button type="submit" id="send-btn" class="btn btn-primary px-4" disabled>
+              Send
+            </button>
+          </form>
+        </div>
+      </div>
+
     </div>
+  </div>
+</div>
 
-    {{ room_name|json_script:"room-name" }}
-    {{ request.user.username|json_script:"current-username" }}
+{{ room_name|json_script:"room-name" }}
+{{ request.user.username|json_script:"current-username" }}
+{{ active_dm_user.username|default:""|json_script:"active-dm-username" }}
+{% endblock %}
 
-    <script>
-        const roomName = JSON.parse(document.getElementById('room-name').textContent);
-        const username = JSON.parse(document.getElementById('current-username').textContent);
+{% block extra_js %}
+<script>
+    const roomName = JSON.parse(document.getElementById('room-name').textContent);
+    const username = JSON.parse(document.getElementById('current-username').textContent);
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const chatSocket = new WebSocket(wsProtocol + window.location.host + '/ws/chat/' + roomName + '/');
 
-        const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
-        const chatSocket = new WebSocket(
-            wsProtocol + window.location.host + '/ws/chat/' + roomName + '/'
-        );
-        const log = document.querySelector('#chat-log');
-        const usersList = document.querySelector('#online-users-list');
-        const onlineCount = document.querySelector('#online-count');
-        const typingIndicator = document.querySelector('#typing-indicator');
-        const messageInput = document.querySelector('#chat-message-input');
+    const log = document.querySelector('#chat-log');
+    const usersList = document.querySelector('#online-user-list');
+    const onlineCount = document.querySelector('#online-count');
+    const typingIndicator = document.querySelector('#typing-indicator');
+    const messageInput = document.querySelector('#chat-input');
+    const sendBtn = document.querySelector('#send-btn');
+    const connStatus = document.querySelector('#conn-status');
+    const activeDmUser = JSON.parse(document.getElementById('active-dm-username').textContent);
 
-        // Track remote users currently typing: { 'Alice': timeoutId }
-        const typingUsers = {};
-        let isTyping = false;
-        let localTypingTimeout = null;
+    const typingUsers = {};
+    let isTyping = false;
+    let localTypingTimeout = null;
 
-        function formatTime(isoString) {
-            if (!isoString) return '';
-            const date = new Date(isoString);
-            if (isNaN(date)) return '';
-            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('custom-room-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const clean = document.getElementById('custom-room-input').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        if (clean) window.location.pathname = '/' + clean + '/';
+    });
+
+    const formatTime = iso => {
+        const d = new Date(iso);
+        return isNaN(d) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    function appendChatBubble(sender, text, timestamp) {
+        const isOwn = sender === username;
+        const row = document.createElement('div');
+        row.className = 'd-flex flex-column ' + (isOwn ? 'align-self-end align-items-end' : 'align-self-start align-items-start');
+        row.style.maxWidth = '75%';
+
+        const meta = document.createElement('div');
+        meta.className = 'text-muted small mb-1 px-1';
+        meta.style.fontSize = '0.72rem';
+        const t = formatTime(timestamp);
+        meta.textContent = (isOwn ? 'You' : sender) + (t ? ` • ${t}` : '');
+
+        const bubble = document.createElement('div');
+        bubble.className = isOwn
+            ? 'px-3 py-2 rounded-3 bg-primary text-white shadow-sm'
+            : 'px-3 py-2 rounded-3 bg-white text-dark border shadow-sm';
+        bubble.style.whiteSpace = 'pre-wrap';
+        bubble.textContent = text;
+
+        row.append(meta, bubble);
+        log.appendChild(row);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    function appendSystemLine(text) {
+        if (text && text.includes('left the room.')) return;
+        const div = document.createElement('div');
+        div.className = 'align-self-center text-muted small fst-italic my-1';
+        div.textContent = text;
+        log.appendChild(div);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    function renderTyping() {
+        const names = Object.keys(typingUsers);
+        typingIndicator.textContent = names.length === 0 ? '' :
+            names.length === 1 ? `${names[0]} is typing...` :
+            names.length === 2 ? `${names[0]} and ${names[1]} are typing...` :
+            `${names[0]}, ${names[1]} and ${names.length - 2} others are typing...`;
+    }
+
+    function handleRemoteTyping(sender, active) {
+        if (sender === username) return;
+        clearTimeout(typingUsers[sender]);
+        delete typingUsers[sender];
+        if (active) {
+            typingUsers[sender] = setTimeout(() => { delete typingUsers[sender]; renderTyping(); }, 3000);
         }
+        renderTyping();
+    }
 
-        function scrollToBottom() {
-            log.scrollTop = log.scrollHeight;
+    const sendTyping = active => {
+        if (chatSocket.readyState === WebSocket.OPEN) {
+            chatSocket.send(JSON.stringify({ type: 'typing', is_typing: active }));
         }
+    };
 
-        function appendChatBubble(sender, text, timestamp) {
-            const isOwn = sender === username;
-            const row = document.createElement('div');
-            row.className = 'msg-row ' + (isOwn ? 'own' : 'other');
+    chatSocket.onopen = () => {
+        connStatus.className = 'badge bg-success';
+        connStatus.textContent = 'Connected';
+        messageInput.disabled = false;
+        sendBtn.disabled = false;
+        messageInput.focus();
+    };
 
-            const meta = document.createElement('div');
-            meta.className = 'msg-meta';
-            const timeStr = formatTime(timestamp);
-            const nameLabel = isOwn ? 'You' : sender;
-            meta.textContent = timeStr ? `${nameLabel} • ${timeStr}` : nameLabel;
+    chatSocket.onclose = () => {
+        connStatus.className = 'badge bg-danger';
+        connStatus.textContent = 'Offline';
+        messageInput.disabled = true;
+        sendBtn.disabled = true;
+        appendSystemLine('Disconnected from server.');
+    };
 
-            const bubble = document.createElement('div');
-            bubble.className = 'msg-bubble';
-            bubble.textContent = text; // Safe against HTML injection
+    chatSocket.onmessage = e => {
+        const data = JSON.parse(e.data);
+        if (data.type === 'history') {
+            (data.messages || []).forEach(m => {
+                appendChatBubble(m.username, m.message, m.timestamp);
+            });
+        } else if (data.type === 'chat' || data.type === 'chat_message') {
+            handleRemoteTyping(data.username, false);
+            appendChatBubble(data.username, data.message, data.timestamp);
+        } else if (data.type === 'system' || data.type === 'system_message') {
+            appendSystemLine(data.message);
+        } else if (data.type === 'typing') {
+            handleRemoteTyping(data.username, data.is_typing);
 
-            row.appendChild(meta);
-            row.appendChild(bubble);
-            log.appendChild(row);
-            scrollToBottom();
-        }
-
-        function appendSystemLine(text) {
-            const div = document.createElement('div');
-            div.className = 'system-msg';
-            const timeStr = formatTime(new Date().toISOString());
-            div.textContent = timeStr ? `${text} (${timeStr})` : text;
-            log.appendChild(div);
-            scrollToBottom();
-        }
-
-        function renderTypingIndicator() {
-            const names = Object.keys(typingUsers);
-            if (names.length === 0) {
-                typingIndicator.textContent = '';
-            } else if (names.length === 1) {
-                typingIndicator.textContent = `${names[0]} is typing...`;
-            } else if (names.length === 2) {
-                typingIndicator.textContent = `${names[0]} and ${names[1]} are typing...`;
-            } else {
-                typingIndicator.textContent = `${names[0]}, ${names[1]} and ${names.length - 2} others are typing...`;
-            }
-        }
-
-        function handleRemoteTyping(sender, active) {
-            if (sender === username) return;
-
-            if (typingUsers[sender]) {
-                clearTimeout(typingUsers[sender]);
-                delete typingUsers[sender];
-            }
-
-            if (active) {
-                // Auto-expire remote typing state after 3.5s in case disconnect happens mid-type
-                typingUsers[sender] = setTimeout(() => {
-                    delete typingUsers[sender];
-                    renderTypingIndicator();
-                }, 3500);
-            }
-            renderTypingIndicator();
-        }
-
-        function sendTypingState(active) {
-            if (chatSocket.readyState !== WebSocket.OPEN) return;
-            if (isTyping === active) return;
-            isTyping = active;
-            chatSocket.send(JSON.stringify({
-                'type': 'typing',
-                'username': username,
-                'is_typing': active
-            }));
-        }
-
-        function renderOnlineUsers(users) {
+        } else if (data.type === 'user_list') {
+            const users = data.users || [];
             onlineCount.textContent = users.length;
             usersList.innerHTML = '';
-            users.forEach(user => {
+            users.forEach(u => {
                 const li = document.createElement('li');
+                li.className = 'd-flex align-items-center gap-2 py-1 text-light';
+
                 const dot = document.createElement('span');
-                dot.className = 'dot';
-                li.appendChild(dot);
-                li.appendChild(document.createTextNode(user === username ? `${user} (you)` : user));
+                dot.className = 'bg-success rounded-circle d-inline-block';
+                dot.style.width = '8px';
+                dot.style.height = '8px';
+
+                li.append(dot, document.createTextNode(u));
                 usersList.appendChild(li);
             });
+        } else if (data.type === 'unread_dm') {
+            if (data.room_name !== roomName) {
+                const key = `unread_dm_${data.sender}`;
+                const nextCount = parseInt(localStorage.getItem(key) || '0', 10) + 1;
+                localStorage.setItem(key, nextCount);
+                setUnreadBadge(data.sender, nextCount);
+            }
+
+        }
+    };
+
+
+    messageInput.addEventListener('input', () => {
+        if (!isTyping) {
+            isTyping = true;
+            sendTyping(true);
+        }
+        clearTimeout(localTypingTimeout);
+        localTypingTimeout = setTimeout(() => {
+            isTyping = false;
+            sendTyping(false);
+        }, 1500);
+    });
+
+    document.getElementById('chat-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const message = messageInput.value.trim();
+        if (!message) return;
+
+        if (isTyping) {
+            isTyping = false;
+            clearTimeout(localTypingTimeout);
+            sendTyping(false);
         }
 
-        chatSocket.onmessage = function(e) {
-            const data = JSON.parse(e.data);
+        chatSocket.send(JSON.stringify({
+            type: 'chat_message',
+            message: message,
+            recipient: activeDmUser
+        }));
+        messageInput.value = '';
+    });
 
-            if (data.type === 'history') {
-                log.innerHTML = '';
-                data.messages.forEach(msg => appendChatBubble(msg.username, msg.message, msg.timestamp));
-            } else if (data.type === 'system') {
-                appendSystemLine(data.message);
-            } else if (data.type === 'chat') {
-                // Clear sender's typing status as soon as their message arrives
-                handleRemoteTyping(data.username, false);
-                appendChatBubble(data.username, data.message, data.timestamp);
-            } else if (data.type === 'user_list') {
-                renderOnlineUsers(data.users);
-            } else if (data.type === 'typing') {
-                handleRemoteTyping(data.username, data.is_typing);
-            }
-        };
+    function setUnreadBadge(sender, count) {
+        const badge = document.getElementById(`unread-${sender}`);
+        if (!badge) return;
+        if (count > 0) {
+            badge.textContent = count;
+            badge.classList.remove('d-none');
+        } else {
+            badge.textContent = '0';
+            badge.classList.add('d-none');
+        }
+    }
 
-        chatSocket.onclose = function() {
-            appendSystemLine('Disconnected from room');
-            renderOnlineUsers([]);
-            Object.keys(typingUsers).forEach(k => clearTimeout(typingUsers[k]));
-            for (const k in typingUsers) delete typingUsers[k];
-            renderTypingIndicator();
-        };
+    // Clear unread count for currently open DM, restore others on load
+    if (activeDmUser) {
+        localStorage.removeItem(`unread_dm_${activeDmUser}`);
+    }
+    document.querySelectorAll('[id^="unread-"]').forEach(el => {
+        const sender = el.id.replace('unread-', '');
+        const saved = parseInt(localStorage.getItem(`unread_dm_${sender}`) || '0', 10);
+        setUnreadBadge(sender, saved);
+    });
 
-        messageInput.focus();
-
-        messageInput.addEventListener('input', function() {
-            if (messageInput.value.trim().length > 0) {
-                sendTypingState(true);
-                clearTimeout(localTypingTimeout);
-                localTypingTimeout = setTimeout(() => sendTypingState(false), 2000);
-            } else {
-                clearTimeout(localTypingTimeout);
-                sendTypingState(false);
-            }
-        });
-
-        messageInput.addEventListener('keyup', function(e) {
-            if (e.key === 'Enter') {
-                document.querySelector('#chat-message-submit').click();
-            }
-        });
-
-        document.querySelector('#chat-message-submit').onclick = function() {
-            const message = messageInput.value.trim();
-            if (!message) return;
-
-            clearTimeout(localTypingTimeout);
-            sendTypingState(false);
-
-            chatSocket.send(JSON.stringify({
-                'type': 'chat',
-                'username': username,
-                'message': message
-            }));
-            messageInput.value = '';
-        };
-    </script>
-</body>
-</html>
+</script>
+{% endblock %}
 

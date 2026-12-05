@@ -6,8 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 
 User = get_user_model()
-RESERVED_ROOMS = {'login', 'signup', 'logout', 'admin', 'ws', 'static', 'dm'}
-
+RESERVED_ROOMS = {'login', 'signup', 'logout', 'admin', 'ws', 'static', 'dm', 'general'}
 
 def get_dm_room_name(user_a_id, user_b_id):
     low, high = sorted([int(user_a_id), int(user_b_id)])
@@ -59,10 +58,11 @@ def logout_view(request):
 
 @login_required(login_url='login')
 def index(request):
-    other_users = User.objects.exclude(id=request.user.id).order_by('username')
-    return render(request, 'chat/lobby.html', {
-        'other_users': other_users,
-    })
+    first_user = User.objects.exclude(id=request.user.id).order_by('username').first()
+    if first_user:
+        return redirect('private_chat', target_username=first_user.username)
+    return redirect('room', room_name='lobby')
+
 
 
 @login_required(login_url='login')
@@ -81,18 +81,23 @@ def room(request, room_name):
     if not is_allowed_in_room(request.user, room_name):
         return HttpResponseForbidden('You do not have permission to access this private chat.')
 
-    chat_title = f'Room: {room_name}'
+    other_users = User.objects.exclude(id=request.user.id).order_by('username')
+    chat_title = f'# {room_name}'
     is_private = False
+    active_dm_user = None
 
     if room_name.startswith('dm_'):
         is_private = True
         _, id1, id2 = room_name.split('_')
         other_id = int(id2) if int(id1) == request.user.id else int(id1)
         other_user = get_object_or_404(User, id=other_id)
-        chat_title = f'Direct Message with {other_user.username}'
+        active_dm_user = other_user
+        chat_title = f'@{other_user.username}'
 
     return render(request, 'chat/room.html', {
         'room_name': room_name,
         'chat_title': chat_title,
         'is_private': is_private,
+        'other_users': other_users,
+        'active_dm_user': active_dm_user,
     })

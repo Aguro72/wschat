@@ -11,7 +11,7 @@ from .models import Message
 
 WSCHAT_SHARED_SECRET = os.environ.get('WSCHAT_SHARED_SECRET', 'change-me-in-prod')
 
-ONLINE_USERS = {}
+ONLINE_USERS = {}   
 
 
 def verify_wschat_token(token: str, expected_room: str):
@@ -69,9 +69,12 @@ class ChatConsumer(AsyncWebsocketConsumer):
             self.username = user.username
 
         self.room_group_name = f'chat_{self.room_name}'
+        self.user_group_name = f'user_{self.username}'
 
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
+        await self.channel_layer.group_add(self.user_group_name, self.channel_name)
         await self.accept()
+
 
         # Add user to room's active tracker
         room_users = ONLINE_USERS.setdefault(self.room_group_name, {})
@@ -105,6 +108,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 ONLINE_USERS.pop(self.room_group_name, None)
 
         await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
+        await self.channel_layer.group_discard(self.user_group_name, self.channel_name)
 
         await self.channel_layer.group_send(
             self.room_group_name,
@@ -147,6 +151,18 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 'timestamp': timestamp_iso,
             }
         )
+        if self.room_name.startswith('dm_'):
+            recipient = data.get('recipient')  # passed from frontend when in a DM
+            if recipient and recipient != username:
+                await self.channel_layer.group_send(
+                    f'user_{recipient}',
+                    {
+                        'type': 'unread_dm',
+                        'sender': username,
+                        'room_name': self.room_name,
+                    }
+                )
+
 
     async def broadcast_user_list(self):
         room_users = ONLINE_USERS.get(self.room_group_name, {})
@@ -187,6 +203,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
             'username': event['username'],
             'is_typing': event['is_typing'],
         }))
+
+    async def unread_dm(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'unread_dm',
+            'sender': event['sender'],
+            'room_name': event['room_name'],
+        }))
+
 
     @database_sync_to_async
     def save_message(self, username, content):
