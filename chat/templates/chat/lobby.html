@@ -22,6 +22,24 @@
         <h2>Join a Chat Room</h2>
         <input id="room-name-input" type="text" placeholder="Room name (e.g., lobby)" autofocus>
         <button id="room-name-submit">Enter Room</button>
+
+        <hr style="margin: 22px 0; border: none; border-top: 1px solid #e5e7eb;">
+
+        <h3 style="margin-top: 0;">Direct Message (1-to-1)</h3>
+        {% if other_users %}
+            <ul style="list-style: none; padding: 0; margin: 0;">
+                {% for u in other_users %}
+                    <li style="margin-bottom: 8px;">
+                        <a href="{% url 'private_chat' u.username %}" style="display: block; padding: 9px 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; text-decoration: none; color: #111827; font-weight: 500;">
+                            💬 Chat with {{ u.username }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p style="font-size: 13px; color: #6b7280;">No other registered users yet.</p>
+        {% endif %}
+
     </div>
 
     <script>
@@ -33,7 +51,7 @@
             const roomName = document.querySelector('#room-name-input').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
             if (!roomName) return;
             window.location.pathname = '/' + roomName + '/';
-        };
+        };  
     </script>
 </body>
 </html>

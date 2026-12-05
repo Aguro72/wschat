@@ -1,10 +1,27 @@
 # chat/views.py
-from django.shortcuts import render, redirect
-from django.contrib.auth import login, logout
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth import login, logout, get_user_model
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponseForbidden
 
-RESERVED_ROOMS = {'login', 'signup', 'logout', 'admin', 'ws', 'static'}
+User = get_user_model()
+RESERVED_ROOMS = {'login', 'signup', 'logout', 'admin', 'ws', 'static', 'dm'}
+
+
+def get_dm_room_name(user_a_id, user_b_id):
+    low, high = sorted([int(user_a_id), int(user_b_id)])
+    return f'dm_{low}_{high}'
+
+
+def is_allowed_in_room(user, room_name):
+    if not room_name.startswith('dm_'):
+        return True  # Public/group room
+    parts = room_name.split('_')
+    if len(parts) != 3 or not parts[1].isdigit() or not parts[2].isdigit():
+        return False
+    allowed_ids = {int(parts[1]), int(parts[2])}
+    return user.id in allowed_ids and int(parts[1]) < int(parts[2])
 
 
 def signup_view(request):
@@ -42,13 +59,40 @@ def logout_view(request):
 
 @login_required(login_url='login')
 def index(request):
-    return render(request, 'chat/lobby.html')
+    other_users = User.objects.exclude(id=request.user.id).order_by('username')
+    return render(request, 'chat/lobby.html', {
+        'other_users': other_users,
+    })
+
+
+@login_required(login_url='login')
+def private_chat(request, target_username):
+    target_user = get_object_or_404(User, username=target_username)
+    if target_user.id == request.user.id:
+        return redirect('index')
+    dm_room = get_dm_room_name(request.user.id, target_user.id)
+    return redirect('room', room_name=dm_room)
 
 
 @login_required(login_url='login')
 def room(request, room_name):
     if room_name.lower() in RESERVED_ROOMS:
         return redirect('index')
+    if not is_allowed_in_room(request.user, room_name):
+        return HttpResponseForbidden('You do not have permission to access this private chat.')
+
+    chat_title = f'Room: {room_name}'
+    is_private = False
+
+    if room_name.startswith('dm_'):
+        is_private = True
+        _, id1, id2 = room_name.split('_')
+        other_id = int(id2) if int(id1) == request.user.id else int(id1)
+        other_user = get_object_or_404(User, id=other_id)
+        chat_title = f'Direct Message with {other_user.username}'
+
     return render(request, 'chat/room.html', {
         'room_name': room_name,
+        'chat_title': chat_title,
+        'is_private': is_private,
     })

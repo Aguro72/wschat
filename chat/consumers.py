@@ -13,9 +13,22 @@ class ChatConsumer(AsyncWebsocketConsumer):
         if not user or not user.is_authenticated:
             await self.close(code=4001)
             return
-
+            
         self.username = user.username
         self.room_name = self.scope['url_route']['kwargs']['room_name']
+
+        if self.room_name.startswith('dm_'):
+            parts = self.room_name.split('_')
+            if (
+                len(parts) != 3
+                or not parts[1].isdigit()
+                or not parts[2].isdigit()
+                or int(parts[1]) >= int(parts[2])
+                or user.id not in {int(parts[1]), int(parts[2])}
+            ):
+                await self.close(code=4003)
+                return
+
         self.room_group_name = f'chat_{self.room_name}'
 
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)

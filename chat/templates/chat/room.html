@@ -149,7 +149,7 @@
     </style>
 </head>
 <body>
-    <h2>Room: {{ room_name }}</h2>
+    <h2>{{ chat_title }}</h2>
     <p>
     Chatting as: <strong>{{ request.user.username }}</strong>
     (<a href="{% url 'index' %}">Change room</a> | <a href="{% url 'logout' %}">Logout</a>)
