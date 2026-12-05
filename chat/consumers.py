@@ -61,9 +61,23 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def receive(self, text_data):
         data = json.loads(text_data)
-        message = data.get('message', '').strip()
+        msg_type = data.get('type', 'chat')
         username = data.get('username', self.username).strip() or self.username
 
+        # Handle typing indicator events (ephemeral, not saved to DB)
+        if msg_type == 'typing':
+            await self.channel_layer.group_send(
+                self.room_group_name,
+                {
+                    'type': 'user_typing',
+                    'username': username,
+                    'is_typing': bool(data.get('is_typing', False)),
+                    'sender_channel': self.channel_name,
+                }
+            )
+            return
+
+        message = data.get('message', '').strip()
         if not message:
             return
 
@@ -110,6 +124,16 @@ class ChatConsumer(AsyncWebsocketConsumer):
             'users': event['users'],
         }))
 
+    async def user_typing(self, event):
+        # Don't send typing indicator back to the sender's own tab
+        if event.get('sender_channel') == self.channel_name:
+            return
+        await self.send(text_data=json.dumps({
+            'type': 'typing',
+            'username': event['username'],
+            'is_typing': event['is_typing'],
+        }))
+
     @database_sync_to_async
     def save_message(self, username, content):
         msg = Message.objects.create(
@@ -129,4 +153,4 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 'timestamp': m.timestamp.isoformat(),
             }
             for m in reversed(qs)
-        ]
+        ]   
