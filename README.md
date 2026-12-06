@@ -5,6 +5,17 @@ A full-stack, real-time messaging application built with **Django 6**, **Django 
 - **Live Web App:** [https://wschat-ik5p.onrender.com](https://wschat-ik5p.onrender.com)
 - **Android Mobile Client:** [Download Android APK](https://expo.dev/accounts/cicadian/projects/wschat-mobile/builds/85bc8321-3c92-4da5-858f-dc7225ad1a98)
 
+## Instant Demo Login (No Sign-Up Required)
+
+Use either pre-populated test account to explore real-time messaging across the web app and Android APK:
+
+| Role | Username | Password |
+| :--- | :--- | :--- |
+| **Reviewer Account 1** | `demo` | `demo1234` |
+| **Reviewer Account 2** *(for testing live 1-to-1 DMs)* | `demo2` | `dem12345` |
+
+> *Note: Hosted on Render's free tier—if the server has been idle for 15+ minutes, the initial login may take ~30–50 seconds while the container wakes up.*
+
 ---
 
 ## Screenshots
