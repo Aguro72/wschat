@@ -2,8 +2,8 @@
 
 A full-stack, real-time messaging application built with **Django 6**, **Django Channels**, and **Daphne (ASGI)**. Designed to power both a responsive Bootstrap 5 web client and a cross-platform React Native mobile app (`wschat-mobile`) over secure WebSockets (`wss://`), as well as external app integrations via HMAC-signed token authentication.
 
-- **Live Web App:** [https://wschat-ik5p.onrender.com](https://expo.dev/accounts/cicadian/projects/wschat-mobile/builds/85bc8321-3c92-4da5-858f-dc7225ad1a98)
-- **Android Mobile Client:** [Download Android APK](https://expo.dev)
+- **Live Web App:** [https://wschat-ik5p.onrender.com](https://wschat-ik5p.onrender.com)
+- **Android Mobile Client:** [Download Android APK](https://expo.dev/accounts/cicadian/projects/wschat-mobile/builds/85bc8321-3c92-4da5-858f-dc7225ad1a98)
 
 ---
 
