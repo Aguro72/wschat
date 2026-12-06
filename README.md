@@ -2,18 +2,17 @@
 
 A full-stack, real-time messaging application built with **Django 6**, **Django Channels**, and **Daphne (ASGI)**. Designed to power both a responsive Bootstrap 5 web client and a cross-platform React Native mobile app (`wschat-mobile`) over secure WebSockets (`wss://`), as well as external app integrations via HMAC-signed token authentication.
 
-- **Live Web App:** [https://wschat-ik5p.onrender.com](https://wschat-ik5p.onrender.com)
+- **Live Web App:** [https://wschat-ik5p.onrender.com](https://expo.dev/accounts/cicadian/projects/wschat-mobile/builds/85bc8321-3c92-4da5-858f-dc7225ad1a98)
 - **Android Mobile Client:** [Download Android APK](https://expo.dev)
 
 ---
 
 ## Screenshots
 
-> *Tip: Create a `docs/screenshots/` folder in your repo and upload your desktop & mobile screenshots to replace the placeholders below.*
+> *Two-column real-time chat interface showing live DM unread badges, group rooms, typing indicators, and message history.*
 
-| Two-Column Chat & Live Unread Badges | 1-to-1 Direct Messages & Typing Indicators |
-| :---: | :---: |
-| ![Chat Lobby Screenshot](docs/screenshots/web-lobby.png) | ![Direct Message Screenshot](docs/screenshots/web-dm.png) |
+![WSChat Web Interface](docs/screenshots/web-chat.png)
+
 
 ---
 
