@@ -8,7 +8,7 @@ A full-stack, real-time messaging application built with **Django 6**, **Django 
 
 ---
 
-## Instant Demo Login (No Sign-Up Required) **[Watch Demo Video](https://youtu.be)**
+## Instant Demo Login (No Sign-Up Required) **[Watch Demo Video]( https://youtu.be/AEB4RMN1I-I?si=GqiYNJzb3Qg8c58d)**
 
 Use either pre-populated test account to explore real-time messaging across the web app and Android APK:
 
