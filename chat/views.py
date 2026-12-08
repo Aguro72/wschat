@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 
 User = get_user_model()
-RESERVED_ROOMS = {'login', 'signup', 'logout', 'admin', 'ws', 'static', 'dm', 'general'}
+RESERVED_ROOMS = {'login', 'signup', 'logout', 'admin', 'ws', 'static', 'dm'}
 
 def get_dm_room_name(user_a_id, user_b_id):
     low, high = sorted([int(user_a_id), int(user_b_id)])
