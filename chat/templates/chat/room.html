@@ -25,20 +25,15 @@
           </form>
 
           <!-- Channels -->
-          <div class="text-uppercase small fw-bold text-secondary mb-2">Channels</div>
+          <!-- <div class="text-uppercase small fw-bold text-secondary mb-2">Channels</div>
           <div class="list-group list-group-flush mb-4">
-            <!-- <a href="{% url 'room' 'general' %}"
-               class="list-group-item list-group-item-action border-0 rounded-2 mb-1 py-2 px-3 {% if room_name == 'general' %}bg-primary text-white fw-semibold{% else %}bg-transparent text-light{% endif %}">
-              # general
-            </a> -->
-
             {% if not is_private %}
               <a href="{% url 'room' room_name %}"
                  class="list-group-item list-group-item-action border-0 rounded-2 mb-1 py-2 px-3 bg-primary text-white fw-semibold">
                 # {{ room_name }}
               </a>
             {% endif %}
-          </div>
+          </div> -->
 
           <!-- Direct Messages -->
           <div class="text-uppercase small fw-bold text-secondary mb-2">Direct Messages</div>
